@@ -28,10 +28,12 @@ void Simulation::update(const CameraSample& c,float dt){
  if(!initialized_){reset(c);return;}
  Vec3 cameraDelta=c.position-previous_.position;
  if(lengthSquared(cameraDelta)>config_.teleportDistance*config_.teleportDistance){reset(c);return;}
+ const float frameDt = dt;
  dt=std::max(0.0f,std::min(dt,config_.maxDeltaSeconds));
  if(dt<=0){previous_=c;return;}
- // Apparent velocity = world snowfall + wind - camera velocity.
- const Vec3 cameraVelocity=cameraDelta*(1.0f/dt);
+ // Camera velocity uses the real frame interval, not the clamped simulation interval.
+ // This preserves correct apparent motion after a long frame.
+ const Vec3 cameraVelocity = frameDt > 1.0e-5f ? cameraDelta*(1.0f/frameDt) : Vec3{};
  for(auto& p:particles_){p.phase+=dt*(1.2f+p.sway);Vec3 sway=c.right*(std::sin(p.phase)*p.sway);
  const Vec3 worldVelocity=config_.wind+Vec3{0,0,-config_.fallSpeed}+sway;
  p.apparentVelocity=worldVelocity-cameraVelocity;
