@@ -8,9 +8,10 @@ struct Config {
  float particleSize{0.075f}, fallSpeed{2.2f};
  Vec3 wind{0.35f,0,0}, halfExtent{22,22,14};
  float teleportDistance{45}, maxDeltaSeconds{0.10f};
+ float streakScale{0.035f}, maxStreakLength{0.65f};
  std::uint32_t seed{0xD4A2u};
 };
-struct Particle { Vec3 worldPosition{}; float size{0.075f}, phase{0}, sway{0}; };
+struct Particle { Vec3 worldPosition{}, apparentVelocity{}; float size{0.075f}, phase{0}, sway{0}, streakLength{0}; };
 struct CameraSample {
  Vec3 position{}, right{1,0,0}, forward{0,1,0}, up{0,0,1};
 };
