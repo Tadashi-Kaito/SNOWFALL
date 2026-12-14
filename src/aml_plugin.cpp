@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
+#include <cmath>
 #include <vector>
 
 #include <mod/amlmod.h>
@@ -11,6 +13,9 @@
 #include <aml-psdk/game_sa/entity/Camera.h>
 #include <aml-psdk/game_sa/entity/PlayerPed.h>
 #include <aml-psdk/renderware/RwRender.h>
+#include <aml-psdk/renderware/RwImage.h>
+#include <aml-psdk/renderware/RwRaster.h>
+#include <aml-psdk/renderware/RwTexture.h>
 
 #include "snowfall/simulation.hpp"
 
@@ -19,6 +24,35 @@ snowfall::Simulation* gSimulation = nullptr;
 ::Config* gIni = nullptr;
 std::vector<RwIm3DVertex> gVertices;
 std::vector<RwImVertexIndex> gIndices;
+RwTexture* gSnowTexture = nullptr;
+bool gTextureAttempted = false;
+
+bool LoadSnowTexture() {
+    if (gTextureAttempted) return gSnowTexture != nullptr;
+    gTextureAttempted = true;
+    if (!aml) return false;
+    const char* root = aml->GetInternalModsPath();
+    if (!root || !root[0]) return false;
+    char path[512];
+    std::snprintf(path, sizeof(path), "%s/DamzMods/Snowfall/Textures/snowflake.png", root);
+    RwImage* image = RtPNGImageRead(path);
+    if (!image) return false;
+    RwRaster* raster = RwRasterCreate(image->width, image->height, 32,
+                                     rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
+    if (!raster || !RwRasterSetFromImage(raster, image)) {
+        if (raster) RwRasterDestroy(raster);
+        RwImageDestroy(image);
+        return false;
+    }
+    gSnowTexture = RwTextureCreate(raster);
+    RwImageDestroy(image);
+    if (!gSnowTexture) {
+        RwRasterDestroy(raster);
+        return false;
+    }
+    RwTextureSetAddressing(gSnowTexture, rwTEXTUREADDRESSCLAMP);
+    return true;
+}
 
 snowfall::Vec3 ToVec3(const CVector& v) {
     return {v.x, v.y, v.z};
@@ -44,7 +78,7 @@ void SetState(RwRenderState state, std::uintptr_t value) {
 }
 
 void DrawSnow(const snowfall::CameraSample& camera) {
-    if (!gSimulation) return;
+    if (!gSimulation || !LoadSnowTexture()) return;
     const auto& particles = gSimulation->particles();
     if (particles.empty()) return;
 
@@ -110,7 +144,7 @@ void DrawSnow(const snowfall::CameraSample& camera) {
     RwRenderStateGet(rwRENDERSTATEZWRITEENABLE, &oldZWrite);
     RwRenderStateGet(rwRENDERSTATEZTESTENABLE, &oldZTest);
 
-    SetState(rwRENDERSTATETEXTURERASTER, 0);
+    SetState(rwRENDERSTATETEXTURERASTER, reinterpret_cast<std::uintptr_t>(gSnowTexture->raster));
     SetState(rwRENDERSTATESRCBLEND, rwBLENDSRCALPHA);
     SetState(rwRENDERSTATEDESTBLEND, rwBLENDINVSRCALPHA);
     SetState(rwRENDERSTATEVERTEXALPHAENABLE, 1);
