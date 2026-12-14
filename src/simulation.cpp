@@ -31,9 +31,12 @@ void Simulation::update(const CameraSample& c,float dt){
  dt=std::max(0.0f,std::min(dt,config_.maxDeltaSeconds));
  if(dt<=0){previous_=c;return;}
  // Apparent velocity = world snowfall + wind - camera velocity.
- const Vec3 worldVelocity=config_.wind+Vec3{0,0,-config_.fallSpeed};
+ const Vec3 cameraVelocity=cameraDelta*(1.0f/dt);
  for(auto& p:particles_){p.phase+=dt*(1.2f+p.sway);Vec3 sway=c.right*(std::sin(p.phase)*p.sway);
- p.worldPosition+=(worldVelocity+sway)*dt;wrapParticle(p,c);}
+ const Vec3 worldVelocity=config_.wind+Vec3{0,0,-config_.fallSpeed}+sway;
+ p.apparentVelocity=worldVelocity-cameraVelocity;
+ p.streakLength=std::min(config_.maxStreakLength,length(p.apparentVelocity)*config_.streakScale);
+ p.worldPosition+=worldVelocity*dt;wrapParticle(p,c);}
  previous_=c;
 }
 }
