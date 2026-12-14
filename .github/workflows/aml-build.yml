@@ -30,7 +30,13 @@ jobs:
         uses: nttld/setup-ndk@v1
         with:
           ndk-version: r27d
-          local-cache: true
+          local-cache: false
+
+      - name: Verify NDK toolchain
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
+          test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
 
       - name: Build ARMv7 and ARM64 AML plugins
         run: ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk NDK_DEBUG=0 -j2
